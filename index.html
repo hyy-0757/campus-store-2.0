@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>校园便利店</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <!-- 首页 -->
+    <div id="home-page" class="page active">
+        <header class="bg-white p-4 shadow-sm relative">
+            <h1 class="text-2xl font-bold text-indigo-600 text-center">校园便利店</h1>
+            <!-- 登录/注册按钮 - 未登录显示 -->
+            <div id="auth-buttons" class="absolute right-4 top-4 flex gap-2">
+                <button id="login-btn" class="text-indigo-600 hover:text-indigo-800 font-medium text-sm px-3 py-1 border border-indigo-200 rounded-full hover:bg-indigo-50">登录</button>
+                <button id="register-btn" class="bg-indigo-600 text-white hover:bg-indigo-700 font-medium text-sm px-3 py-1 rounded-full">注册</button>
+            </div>
+            <!-- 用户信息显示 - 登录后显示 -->
+            <div id="user-info" class="absolute right-4 top-4 items-center gap-2 hidden">
+                <span class="text-gray-600">你好，</span>
+                <span id="username-display" class="text-indigo-600 font-medium"></span>
+                <button id="logout-btn" class="text-red-500 hover:text-red-700 text-sm border border-red-200 px-3 py-1 rounded-full hover:bg-red-50 ml-2">退出登录</button>
+            </div>
+        </header>
+        <main class="flex-1 overflow-y-auto" id="home-main">
+            <div class="flex h-full">
+                <aside class="w-1/4 bg-white shadow-md p-4 overflow-y-auto sticky top-0 h-full" id="category-sidebar">
+                    <h2 class="text-lg font-bold mb-4 text-gray-800">商品分类</h2>
+                    <ul id="category-list" class="space-y-1"></ul>
+                </aside>
+                <section class="w-3/4 p-4 overflow-y-auto" id="product-section">
+                    <div id="product-categories-container"></div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- 登录弹窗 -->
+    <div id="login-modal" class="fixed inset-0" style="background-color: rgba(0,0,0,0.5); z-index: 10000; display: none;">
+        <div style="display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 1rem;">
+            <div style="background: white; border-radius: 0.5rem; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04); width: 100%; max-width: 28rem; padding: 1.5rem; position: relative;">
+                <button id="close-login-modal" style="position: absolute; right: 1rem; top: 1rem; color: #9ca3af; font-size: 1.5rem; background: none; border: none; cursor: pointer;">&times;</button>
+                <h2 style="font-size: 1.5rem; font-weight: bold; text-align: center; color: #4f46e5; margin-bottom: 1.5rem;">登录</h2>
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.25rem;">用户名</label>
+                        <input type="text" id="login-username" placeholder="请输入用户名" style="width: 100%; padding: 0.5rem 1rem; border: 1px solid #d1d5db; border-radius: 0.5rem; font-size: 1rem;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.25rem;">密码</label>
+                        <div style="position: relative;">
+                            <input type="password" id="login-password" placeholder="请输入密码" style="width: 100%; padding: 0.5rem 1rem; border: 1px solid #d1d5db; border-radius: 0.5rem; font-size: 1rem; padding-right: 2.5rem;">
+                            <button type="button" id="toggle-login-password" style="position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #9ca3af; font-size: 1.125rem;">👁️</button>
+                        </div>
+                    </div>
+                    <div id="login-error" style="color: #ef4444; font-size: 0.875rem; display: none;"></div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.875rem;">
+                        <a href="#" id="goto-register" style="color: #4f46e5; text-decoration: none;">没有账号？立即注册</a>
+                    </div>
+                    <button id="login-submit" style="width: 100%; padding: 0.75rem 1rem; background-color: #4f46e5; color: white; font-weight: 500; font-size: 1.125rem; border: none; border-radius: 0.5rem; cursor: pointer; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-top: 0.5rem;">登 录</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 注册弹窗 -->
+    <div id="register-modal" class="fixed inset-0" style="background-color: rgba(0,0,0,0.5); z-index: 10000; display: none;">
+        <div style="display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 1rem;">
+            <div style="background: white; border-radius: 0.5rem; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1), 0 10px 10px -5px rgba(0,0,0,0.04); width: 100%; max-width: 28rem; padding: 1.5rem; position: relative;">
+                <button id="close-register-modal" style="position: absolute; right: 1rem; top: 1rem; color: #9ca3af; font-size: 1.5rem; background: none; border: none; cursor: pointer;">&times;</button>
+                <h2 style="font-size: 1.5rem; font-weight: bold; text-align: center; color: #4f46e5; margin-bottom: 1.5rem;">注册</h2>
+                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.25rem;">用户名</label>
+                        <input type="text" id="register-username" placeholder="请输入用户名" style="width: 100%; padding: 0.5rem 1rem; border: 1px solid #d1d5db; border-radius: 0.5rem; font-size: 1rem;">
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.25rem;">密码</label>
+                        <div style="position: relative;">
+                            <input type="password" id="register-password" placeholder="请输入密码" style="width: 100%; padding: 0.5rem 1rem; border: 1px solid #d1d5db; border-radius: 0.5rem; font-size: 1rem; padding-right: 2.5rem;">
+                            <button type="button" id="toggle-register-password" style="position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #9ca3af; font-size: 1.125rem;">👁️</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.875rem; font-weight: 500; color: #374151; margin-bottom: 0.25rem;">确认密码</label>
+                        <div style="position: relative;">
+                            <input type="password" id="register-confirm-password" placeholder="请再次输入密码" style="width: 100%; padding: 0.5rem 1rem; border: 1px solid #d1d5db; border-radius: 0.5rem; font-size: 1rem; padding-right: 2.5rem;">
+                            <button type="button" id="toggle-register-confirm" style="position: absolute; right: 0.75rem; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: #9ca3af; font-size: 1.125rem;">👁️</button>
+                        </div>
+                        <div id="password-error" style="color: #ef4444; font-size: 0.75rem; margin-top: 0.25rem; display: none;">两次输入的密码不一致</div>
+                    </div>
+                    <div id="register-error" style="color: #ef4444; font-size: 0.875rem; display: none;"></div>
+                    <div style="display: flex; justify-content: space-between; align-items: center; font-size: 0.875rem;">
+                        <a href="#" id="goto-login" style="color: #4f46e5; text-decoration: none;">已有账号？立即登录</a>
+                    </div>
+                    <button id="register-submit" style="width: 100%; padding: 0.75rem 1rem; background-color: #4f46e5; color: white; font-weight: 500; font-size: 1.125rem; border: none; border-radius: 0.5rem; cursor: pointer; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-top: 0.5rem;">注 册</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 未登录提示 -->
+    <div id="login-tip" style="position: fixed; top: 5rem; left: 50%; transform: translateX(-50%); background-color: #ef4444; color: white; padding: 0.75rem 1.5rem; border-radius: 0.5rem; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); z-index: 10001; display: none;">
+        请先登录后再进行此操作
+    </div>
+
+    <!-- 我的订单页面 -->
+    <div id="my-orders-page" class="page hidden">
+        <header class="bg-white p-4 shadow-sm relative">
+            <h1 class="text-2xl font-bold text-indigo-600 text-center">我的订单</h1>
+            <!-- 订单页也显示用户信息 -->
+            <div id="orders-user-info" class="absolute right-4 top-4 items-center gap-2 hidden">
+                <span class="text-gray-600">你好，</span>
+                <span id="orders-username" class="text-indigo-600 font-medium"></span>
+                <button id="orders-logout-btn" class="text-red-500 hover:text-red-700 text-sm border border-red-200 px-3 py-1 rounded-full hover:bg-red-50 ml-2">退出登录</button>
+            </div>
+        </header>
+        <main class="flex-1 p-4 overflow-y-auto bg-gray-50" id="orders-main">
+            <div id="order-filters-container"></div>
+            <div id="customer-order-list" class="space-y-3"></div>
+        </main>
+    </div>
+
+    <!-- 结算页面 -->
+    <div id="checkout-page" class="page hidden">
+        <div class="max-w-md mx-auto p-4">
+            <div class="bg-white p-6 rounded-lg shadow-lg">
+                <div class="flex items-center mb-6">
+                    <button id="back-to-cart-btn" class="text-gray-500 text-xl mr-4">&larr;</button>
+                    <h2 class="text-xl font-bold text-indigo-600">填写配送信息</h2>
+                </div>
+                
+                <div class="mb-6 p-4 bg-gray-50 rounded-lg">
+                    <div class="flex justify-between items-center">
+                        <span class="text-gray-600">订单总价：</span>
+                        <span id="checkout-total-price" class="text-pink-500 font-bold text-2xl">¥0.00</span>
+                    </div>
+                </div>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label for="dorm-building" class="block text-sm font-medium text-gray-700 mb-1">宿舍楼 <span class="text-red-500">*</span></label>
+                        <input type="text" id="dorm-building" placeholder="例如：1号楼、2号楼" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    
+                    <div>
+                        <label for="dorm-number" class="block text-sm font-medium text-gray-700 mb-1">宿舍门牌号 <span class="text-red-500">*</span></label>
+                        <input type="text" id="dorm-number" placeholder="例如：302室、508" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    
+                    <div>
+                        <label for="phone-number" class="block text-sm font-medium text-gray-700 mb-1">手机号码 <span class="text-red-500">*</span></label>
+                        <input type="tel" id="phone-number" placeholder="例如：13800138000" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" maxlength="11">
+                    </div>
+                    
+                    <div>
+                        <label for="checkout-remarks" class="block text-sm font-medium text-gray-700 mb-1">其他备注</label>
+                        <input type="text" id="checkout-remarks" placeholder="例如：送货时间、特殊要求等（选填）" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    </div>
+                    
+                    <div class="mt-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-3">选择支付方式</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div id="wechat-pay" class="payment-option border-2 rounded-lg p-4 cursor-pointer text-center hover:bg-gray-50 transition-colors" data-payment="wechat">
+                                <div class="text-3xl mb-2">📱</div>
+                                <div class="font-medium">微信支付</div>
+                            </div>
+                            <div id="alipay-pay" class="payment-option border-2 rounded-lg p-4 cursor-pointer text-center hover:bg-gray-50 transition-colors" data-payment="alipay">
+                                <div class="text-3xl mb-2">💰</div>
+                                <div class="font-medium">支付宝支付</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="flex justify-between gap-3 mt-8">
+                    <button id="back-to-home-from-checkout" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors">返回首页</button>
+                    <button id="confirm-payment-btn" class="flex-1 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed" disabled>确认支付</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 管理员页面 -->
+    <div id="admin-page" class="page hidden">
+        <header class="bg-indigo-600 text-white p-4 rounded-lg mb-4 flex justify-between items-center sticky top-0 z-10">
+            <h2 class="text-xl font-bold">后台管理系统</h2>
+            <button id="logout-admin-btn" class="bg-white text-indigo-600 px-4 py-2 rounded-lg hover:bg-gray-100 transition-colors">退出登录</button>
+        </header>
+        <div class="flex gap-4 admin-content">
+            <div class="w-56 bg-white p-3 rounded-lg shadow-md sticky top-20 h-fit flex-shrink-0">
+                <ul class="space-y-2">
+                    <li><button id="nav-order" class="admin-nav-btn w-full flex items-center justify-between px-3 py-2 rounded-lg bg-indigo-100 text-indigo-600 font-medium text-sm" data-target="module-order">订单管理</button></li>
+                    <li><button id="nav-category" class="admin-nav-btn w-full flex items-center justify-between px-3 py-2 rounded-lg bg-indigo-100 text-indigo-600 font-medium text-sm" data-target="module-category">分类管理</button></li>
+                    <li><button id="nav-product" class="admin-nav-btn w-full flex items-center justify-between px-3 py-2 rounded-lg bg-indigo-100 text-indigo-600 font-medium text-sm" data-target="module-product">商品管理</button></li>
+                </ul>
+            </div>
+            <div class="flex-1">
+                <div id="module-order" class="admin-module">
+                    <div class="bg-white p-4 rounded-lg shadow-md">
+                        <div class="flex flex-wrap justify-between items-center mb-4">
+                            <h3 class="text-lg font-bold text-gray-800">订单管理</h3>
+                            <div class="batch-bar ml-auto flex items-center gap-2">
+                                <span class="text-sm text-gray-600 mr-1">批量:</span>
+                                <div class="select-all-wrap bg-gray-50 px-3 py-1 rounded-full">
+                                    <input type="checkbox" id="select-all-checkbox" class="batch-checkbox">
+                                    <label for="select-all-checkbox" class="text-xs text-gray-700">全选</label>
+                                </div>
+                                <button id="batch-accept" class="batch-btn">一键接单</button>
+                                <button id="batch-dispatch" class="batch-btn">一键配送中</button>
+                                <button id="batch-deliver" class="batch-btn">一键送达</button>
+                                <button id="batch-delete-btn" class="batch-btn batch-delete-btn">🗑️ 批量删除</button>
+                            </div>
+                        </div>
+                        
+                        <div class="date-filter-container">
+                            <div class="flex items-center gap-3 flex-wrap">
+                                <span class="text-sm font-medium text-gray-700">📅 订单日期：</span>
+                                <div class="date-input-group">
+                                    <input type="date" id="start-date" class="date-input" value="">
+                                    <span class="text-gray-400">至</span>
+                                    <input type="date" id="end-date" class="date-input" value="">
+                                </div>
+                                <button id="filter-date-btn" class="batch-btn bg-indigo-100 text-indigo-700 hover:bg-indigo-200">查询</button>
+                                <button id="clear-date-filter" class="date-clear-btn" title="重置日期">✕</button>
+                            </div>
+                        </div>
+
+                        <ul id="order-list" class="space-y-3"></ul>
+                    </div>
+                </div>
+
+                <div id="module-category" class="admin-module">
+                    <div class="bg-white p-4 rounded-lg shadow-md">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-lg font-bold text-gray-800">分类管理</h3>
+                            <button id="add-category-btn" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors">➕ 添加分类</button>
+                        </div>
+                        <div id="category-management-list" class="space-y-3"></div>
+                    </div>
+                </div>
+
+                <div id="module-product" class="admin-module">
+                    <div class="bg-white p-4 rounded-lg shadow-md">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-bold mb-0 text-gray-800">商品管理</h3>
+                            <button id="add-product-btn" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors">添加商品</button>
+                        </div>
+                        <ul id="admin-product-list" class="space-y-3"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 购物车弹窗 -->
+    <div id="cart-page" class="fixed inset-0 bg-black bg-opacity-50 z-50 hidden">
+        <div class="absolute bottom-0 left-0 right-0 bg-white rounded-t-2xl max-h-[80vh] overflow-hidden">
+            <div class="flex justify-between items-center p-4 border-b">
+                <h2 class="text-lg font-bold">购物车</h2>
+                <button id="close-cart-btn" class="text-gray-500 text-2xl">&times;</button>
+            </div>
+            
+            <div id="cart-items-list" class="overflow-y-auto p-4" style="max-height: calc(80vh - 120px);"></div>
+            
+            <div class="border-t p-4">
+                <div class="flex justify-between items-center mb-4">
+                    <span class="text-gray-600">合计</span>
+                    <span id="cart-page-total" class="text-pink-500 font-bold text-xl">¥0.00</span>
+                </div>
+                <div class="flex gap-3">
+                    <button id="clear-cart-btn" class="flex-1 border border-gray-300 py-3 rounded-lg text-gray-700 hover:bg-gray-100">清空购物车</button>
+                    <button id="cart-page-checkout-btn" class="flex-1 bg-pink-500 text-white py-3 rounded-lg font-bold hover:bg-pink-600 disabled:bg-gray-300 disabled:cursor-not-allowed" disabled>去结算</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 支付成功弹窗 -->
+    <div id="payment-success-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-sm p-6">
+            <div class="text-center">
+                <div class="w-20 h-20 mx-auto bg-green-100 rounded-full flex items-center justify-center mb-4">
+                    <span class="text-4xl text-green-500">✓</span>
+                </div>
+                <h3 class="text-xl font-bold text-gray-800 mb-2">支付成功！</h3>
+                <p class="text-gray-600 mb-6">订单已提交，我们会尽快为您配送</p>
+                <button id="payment-success-close" class="w-full px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">查看订单</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 管理员密码弹窗 -->
+    <div id="admin-password-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-sm p-6">
+            <h3 class="text-xl font-bold text-center mb-6">管理员登录</h3>
+            <div class="mb-4">
+                <label for="admin-password" class="block text-sm font-medium text-gray-700 mb-1">请输入管理员密码</label>
+                <input type="password" id="admin-password" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500" placeholder="输入密码">
+                <p id="password-error" class="text-red-500 text-sm mt-1 hidden">密码错误，请重试</p>
+            </div>
+            <div class="flex justify-end gap-3">
+                <button id="close-modal-btn" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors">取消</button>
+                <button id="verify-password-btn" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">确认登录</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加/编辑商品弹窗 -->
+    <div id="add-goods-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
+            <h3 id="modal-title" class="text-xl font-bold text-center mb-6">添加商品</h3>
+            <input type="hidden" id="edit-product-id">
+            <div class="mb-4">
+                <label for="new-goods-name" class="block text-sm font-medium text-gray-700 mb-1">商品名称</label>
+                <input type="text" id="new-goods-name" placeholder="例如：珍珠奶茶" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+            <div class="mb-4">
+                <label for="new-goods-price" class="block text-sm font-medium text-gray-700 mb-1">商品价格（元）</label>
+                <input type="number" id="new-goods-price" min="0" step="0.01" placeholder="例如：8.00" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+            <div class="mb-4">
+                <label for="new-goods-stock" class="block text-sm font-medium text-gray-700 mb-1">商品库存</label>
+                <input type="number" id="new-goods-stock" min="0" step="1" placeholder="例如：50" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+            <div class="mb-4">
+                <label for="new-goods-category-level1" class="block text-sm font-medium text-gray-700 mb-1">一级分类</label>
+                <select id="new-goods-category-level1" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="">请选择一级分类</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label for="new-goods-category-level2" class="block text-sm font-medium text-gray-700 mb-1">二级分类</label>
+                <select id="new-goods-category-level2" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    <option value="">请先选择一级分类</option>
+                </select>
+            </div>
+            <div class="mb-6">
+                <label for="new-goods-image" class="block text-sm font-medium text-gray-700 mb-1">商品图片</label>
+                <input type="file" id="new-goods-image" accept="image/png,image/jpg,image/jpeg" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                <p class="text-xs text-gray-500 mt-1">支持PNG、JPG格式，建议尺寸统一</p>
+            </div>
+            <div class="flex justify-end gap-3">
+                <button id="cancel-add-goods" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors">取消</button>
+                <button id="confirm-add-goods" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">确认添加</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加/编辑一级分类弹窗 -->
+    <div id="add-category-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
+            <h3 id="category-modal-title" class="text-xl font-bold text-center mb-6">添加分类</h3>
+            <input type="hidden" id="edit-category-id">
+            <div class="mb-4">
+                <label for="category-name" class="block text-sm font-medium text-gray-700 mb-1">分类名称</label>
+                <input type="text" id="category-name" placeholder="例如：零食区" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+            </div>
+            <div class="flex justify-end gap-3">
+                <button id="cancel-add-category" class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-100 transition-colors">取消</button>
+                <button id="confirm-add-category" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors">确认</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 子分类管理弹窗 -->
+    <div id="subcategory-modal" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex justify-center items-center hidden">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-md p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="subcategory-modal-title" class="text-xl font-bold text-indigo-600">管理子分类</h3>
+                <button id="close-subcategory-modal" class="text-gray-500 text-2xl hover:text-gray-700">&times;</button>
+            </div>
+            <input type="hidden" id="current-parent-category-id">
+            <input type="hidden" id="current-parent-category-name">
+            
+            <div class="mb-4">
+                <div class="flex gap-2">
+                    <input type="text" id="new-subcategory-name" placeholder="输入子分类名称" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500">
+                    <button id="add-subcategory-btn" class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors whitespace-nowrap">添加</button>
+                </div>
+            </div>
+            
+            <div id="subcategory-list" class="space-y-2 max-h-96 overflow-y-auto"></div>
+            
+            <div class="flex justify-end mt-4">
+                <button id="close-subcategory-modal-btn" class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部固定导航栏 -->
+    <div class="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-40 front-footer" id="bottom-nav">
+        <div class="flex justify-around items-center py-2 max-w-screen-xl mx-auto">
+            <div class="nav-item active" data-page="home-page">
+                <span class="nav-icon">🏪</span>
+                <span>购物</span>
+            </div>
+            <div class="nav-item" data-page="my-orders-page">
+                <span class="nav-icon">📦</span>
+                <span>我的订单</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部固定购物车图标 -->
+    <div class="fixed bottom-16 left-0 right-0 bg-white shadow-lg border-t border-gray-200 px-4 py-2 z-30 front-footer" id="cart-footer">
+        <div class="flex items-center justify-between max-w-screen-xl mx-auto">
+            <div class="flex items-center space-x-4">
+                <div id="cart-icon" class="relative cursor-pointer">
+                    <span class="text-3xl">🛒</span>
+                    <span id="cart-badge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center hidden">0</span>
+                </div>
+                <div>
+                    <div class="text-sm text-gray-500">总计</div>
+                    <div id="cart-total-price" class="text-pink-500 font-bold text-lg">¥0.00</div>
+                </div>
+            </div>
+            
+            <button id="cart-checkout-btn" class="bg-pink-500 text-white px-8 py-3 rounded-full font-bold hover:bg-pink-600 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed" disabled>
+                去结算
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast提示 -->
+    <div id="toast" class="toast"></div>
+    <script src="script.js"></script>
+</body>
+</html>
